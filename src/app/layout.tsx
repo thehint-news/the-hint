@@ -1,48 +1,8 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Inter, Anek_Kannada, Tiro_Kannada, Noto_Serif_Kannada } from "next/font/google";
+import "./fonts.css";
 import "./globals.css";
 import { getAllArticles } from "@/lib/content/reader";
 import { LanguageProvider } from "@/components/i18n/LanguageContext";
-
-// Serif font for headlines - authoritative, editorial feel
-const playfairDisplay = Playfair_Display({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-// Sans-serif for body and UI - clean, readable
-const inter = Inter({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-// Kannada sans-serif for body text and UI — modern, clean and professional
-const anekKannada = Anek_Kannada({
-  variable: "--font-kannada-sans",
-  subsets: ["kannada"],
-  display: "swap",
-});
-
-// Kannada serif for headlines — authoritative, authentic newspaper print feel
-const tiroKannada = Tiro_Kannada({
-  variable: "--font-kannada-serif",
-  subsets: ["kannada"],
-  weight: ["400"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-// Bold Kannada serif for lead story headlines
-const notoSerifKannada = Noto_Serif_Kannada({
-  variable: "--font-kannada-serif-bold",
-  subsets: ["kannada"],
-  weight: ["400", "500", "600", "700", "800", "900"],
-  display: "swap",
-});
 
 import { Header, Footer } from "@/components/layout";
 import ScrollToTop from "@/components/features/ScrollToTop";
@@ -125,13 +85,13 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="kn" className={`${anekKannada.variable} ${tiroKannada.variable} ${notoSerifKannada.variable}`}>
+    <html lang="kn" className="font-vars-site">
       <head>
         <meta name="google" content="notranslate" />
         <link rel="alternate" hrefLang="kn" href={`${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.thehintnews.in'}/`} />
         <link rel="alternate" hrefLang="x-default" href={process.env.NEXT_PUBLIC_SITE_URL || 'https://www.thehintnews.in'} />
       </head>
-      <body className={`${playfairDisplay.variable} ${inter.variable}`}>
+      <body className="font-vars-latin">
         <LanguageProvider>
           <PageViewTracker />
           <div className="min-h-screen flex flex-col">

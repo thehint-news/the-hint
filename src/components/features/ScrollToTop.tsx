@@ -10,11 +10,9 @@ export default function ScrollToTop() {
         // Force scroll to top on pathname change with a slight delay
         // to ensure the new page content has started to render
         const handleScroll = () => {
-            window.scrollTo({
-                top: 0,
-                left: 0,
-                behavior: 'instant' // Instant jump, no smooth scroll interference
-            });
+            // Two-argument form jumps instantly and works on all browsers.
+            // `behavior: 'instant'` can throw on older iOS Safari and crash the page.
+            window.scrollTo(0, 0);
         };
 
         // Execute immediately

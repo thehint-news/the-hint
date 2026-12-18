@@ -9,8 +9,10 @@ import { safeJsonLdStringify } from '@/lib/utils/json-ld';
 import { logger } from "@/lib/feedback";
 import { kn } from "@/lib/i18n";
 
-// On-demand ISR (revalidated via revalidatePath on publish/edit/delete)
-export const revalidate = false;
+// On-demand ISR (revalidated via revalidatePath on publish/edit/delete),
+// plus a 60s safety refresh so newly published articles always appear
+// even if the post-publish Vercel build fails.
+export const revalidate = 60;
 
 /**
  * Generate SEO metadata for homepage
@@ -61,7 +63,7 @@ export default async function HomePage() {
     homepageData = {
       leadStory: null,
       topStories: [],
-      sections: { crime: [], court: [], politics: [], worldAffairs: [], opinion: [] }
+      sections: { local: [], crime: [], court: [], politics: [], worldAffairs: [], opinion: [] }
     };
   }
 
@@ -69,6 +71,7 @@ export default async function HomePage() {
 
   // Get localized section titles
   const sectionTitles = {
+    local: (t.sections as Record<string, string>)['local'] || 'Local',
     crime: (t.sections as Record<string, string>)['crime'] || 'Crime',
     court: (t.sections as Record<string, string>)['court'] || 'Court',
     politics: (t.sections as Record<string, string>)['politics'] || 'Politics',
@@ -152,6 +155,16 @@ export default async function HomePage() {
       {/* 3. SECONDARY LEADS */}
       <div className="container-editorial" style={{ paddingTop: "1.5rem", paddingBottom: "1.5rem" }}>
         <TopStories articles={topStories} />
+      </div>
+      <hr className="full-width-divider" />
+
+      {/* LOCAL */}
+      <div className="container-editorial" style={{ paddingTop: "1.5rem", paddingBottom: "1.5rem" }}>
+        <SectionBlock
+          sectionTitle={sectionTitles.local}
+          sectionSlug="local"
+          articles={sections.local}
+        />
       </div>
       <hr className="full-width-divider" />
 

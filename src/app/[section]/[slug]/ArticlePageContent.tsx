@@ -4,9 +4,10 @@
  * Kannada article page content.
  */
 
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import {
     getArticlePageData,
+    resolveTruncatedSlug,
     ArticleNotFoundError,
     InvalidArticleSectionError,
     InvalidSlugError,
@@ -137,6 +138,12 @@ export async function ArticlePageContent({ section, slug }: ArticlePageContentPr
             error instanceof InvalidArticleSectionError ||
             error instanceof InvalidSlugError
         ) {
+            // Link cut short (common when iPhone apps detect raw Kannada URLs):
+            // send the reader to the full article instead of a 404.
+            const fullSlug = await resolveTruncatedSlug(section, slug);
+            if (fullSlug) {
+                permanentRedirect(`/${section.trim().toLowerCase()}/${encodeURIComponent(fullSlug)}`);
+            }
             notFound();
         }
         throw error;

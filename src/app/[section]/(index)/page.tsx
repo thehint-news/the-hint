@@ -12,9 +12,11 @@ import { kn } from '@/lib/i18n';
 
 import { getValidSections } from '@/lib/content/reader';
 
-// On-demand ISR (revalidated via revalidatePath on publish/edit/delete)
+// On-demand ISR (revalidated via revalidatePath on publish/edit/delete),
+// plus a 60s safety refresh so newly published articles always appear
+// even if the post-publish Vercel build fails.
 export const dynamicParams = true;
-export const revalidate = false;
+export const revalidate = 60;
 
 export async function generateStaticParams() {
     return getValidSections().map((section) => ({

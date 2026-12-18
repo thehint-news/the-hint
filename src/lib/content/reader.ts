@@ -36,6 +36,7 @@ function isValidSection(section: string): section is Section {
 
 import { getArticleIndex } from "../contentLoader";
 import { getArticleContent } from "../getArticleContent";
+import { getLiveArticles, getLiveArticle } from "./live-articles";
 
 /**
  * Get all articles from all sections.
@@ -66,6 +67,15 @@ export const getAllArticles = cache(async function getAllArticles(): Promise<Art
             isLead: meta.isLead || false,
             leadMedia: meta.leadMedia,
         }));
+
+        // Include articles published after this deployment was built
+        // (e.g. when the Vercel build for a publish failed).
+        const builtKeys = new Set(allArticles.map(a => `${a.section}/${a.id}`));
+        for (const live of await getLiveArticles()) {
+            if (!builtKeys.has(`${live.section}/${live.id}`)) {
+                allArticles.push(live);
+            }
+        }
 
         allArticles.sort((a, b) => {
             const dateA = new Date(a.updatedAt || a.publishedAt).getTime();
@@ -120,6 +130,12 @@ export const getArticleBySlug = cache(async function getArticleBySlug(section: s
         if (cached) {
             console.warn(`[getArticleBySlug] Fetch failed for ${cacheKey}, serving stale cache`);
             return cached;
+        }
+        // Not in this build: it may have been published after the last successful deploy
+        const live = await getLiveArticle(section, slug);
+        if (live) {
+            setCachedArticleBySlug(cacheKey, live);
+            return live;
         }
         return null;
     }

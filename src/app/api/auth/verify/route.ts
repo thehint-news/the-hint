@@ -1,52 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyMagicToken } from '@/lib/auth/token';
 import { createSession } from '@/lib/auth/session';
-import { gitService } from '@/lib/git/service';
-
-const USED_TOKENS_PATH = 'src/lib/auth/used-tokens.json';
-
-async function isTokenUsed(jti: string): Promise<boolean> {
-    try {
-        const data = await gitService.readFile(USED_TOKENS_PATH);
-        if (!data) return false;
-        const usedTokens = JSON.parse(data);
-        return !!usedTokens[jti];
-    } catch (error: unknown) {
-        const err = error as { code?: string; name?: string };
-        if (err.code === 'ENOENT' || err.name === 'NotFoundError') {
-            return false;
-        }
-        console.error('[AUTH-VERIFY] Failed to parse used-tokens.json. Failing closed to prevent replay.', error);
-        return true;
-    }
-}
-
-async function markTokenAsUsed(jti: string) {
-    try {
-        let usedTokens: Record<string, number> = {};
-        const data = await gitService.readFile(USED_TOKENS_PATH);
-        if (data) {
-            try {
-                usedTokens = JSON.parse(data);
-            } catch {
-                usedTokens = {};
-            }
-        }
-
-        // Add new token with timestamp
-        usedTokens[jti] = Date.now();
-
-        // Cleanup old tokens (> 24h) to keep file small
-        const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
-        const cleanedTokens = Object.fromEntries(
-            Object.entries(usedTokens).filter(([, timestamp]) => timestamp > oneDayAgo)
-        );
-
-        await gitService.saveFile(USED_TOKENS_PATH, JSON.stringify(cleanedTokens, null, 2), `Auth: mark token ${jti} as used`);
-    } catch (error) {
-        console.error('Failed to mark token as used:', error);
-    }
-}
+import { claimMagicLink } from '@/lib/auth/used-tokens';
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
     const secret = request.headers.get('x-cron-secret') || request.nextUrl.searchParams.get('secret');
@@ -92,13 +47,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         return NextResponse.redirect(new URL('/newsroom?error=Unauthorized+email', request.url));
     }
 
-    // Check for reuse
-    if (payload.jti && await isTokenUsed(payload.jti)) {
+    // One-time use: claim the link id atomically (Supabase, Git fallback)
+    if (payload.jti && (await claimMagicLink(payload.jti)) === 'already-used') {
         return NextResponse.redirect(new URL('/newsroom?error=Link+already+used', request.url));
-    }
-
-    if (payload.jti) {
-        await markTokenAsUsed(payload.jti);
     }
 
     // Create session with strict start time (from email sent time)

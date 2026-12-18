@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import type { Article } from '../content/types';
 
 interface ListCacheEntry {
@@ -75,5 +76,17 @@ export function setCachedArticles(articles: Article[]): void {
 export function clearArticleCache(): void {
     globalThis.__articlesListCache = undefined;
     globalThis.__articleBySlugCache!.clear();
+    // Live (post-build) article lookup cache — see content/live-articles.ts
+    globalThis.__liveArticlesCache = undefined;
     console.log('[Cache] INVALIDATED both caches');
+
+    // Re-render the statically cached reader pages (home, sections, articles)
+    // so a publish/edit/delete shows up without waiting for a new Vercel build.
+    // Guarded so this stays safe outside a request context (e.g. scripts).
+    try {
+        revalidatePath('/', 'layout');
+        console.log('[Cache] Revalidated reader pages');
+    } catch (error) {
+        console.error('[Cache] Page revalidation failed:', error);
+    }
 }

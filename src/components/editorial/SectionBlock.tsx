@@ -372,7 +372,7 @@ export function SectionBlock({ sectionTitle, articles, sectionSlug: propSectionS
 
     // Determine layout based on section slug (not title, to support localized titles)
     const isOpinion = actualSlug === "opinion";
-    const isCrimeOrCourt = ["crime", "court"].includes(actualSlug);
+    const isCrimeOrCourt = ["crime", "court", "local"].includes(actualSlug);
     const isPolitics = actualSlug === "politics";
     const isWorldAffairs = actualSlug === "world-affairs";
 
