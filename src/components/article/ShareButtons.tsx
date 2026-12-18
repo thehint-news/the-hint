@@ -76,16 +76,14 @@ export function ShareButtons({
     const decodedUrl = decodeURIComponent(shareUrl);
     const encodedUrl = encodeURIComponent(decodedUrl);
     const encodedTitle = encodeURIComponent(title);
-    // Percent-encoded link for pasting into messages (e.g. /local/%E0%B2%...).
-    // Raw Kannada links get cut short by iOS link detection (WhatsApp/iMessage
-    // on iPhone), so readers land on a broken URL. Encoded links work everywhere.
-    const linkSafeUrl = encodeURI(decodedUrl);
 
     // Share handlers
     const shareToWhatsApp = useCallback(() => {
-        const text = `${title}\n\n${linkSafeUrl}`;
+        // Decode URL for readability in sharing apps (WhatsApp supports Unicode in links)
+        const readableUrl = decodeURIComponent(shareUrl);
+        const text = `${title}\n\n${readableUrl}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-    }, [title, linkSafeUrl]);
+    }, [title, shareUrl]);
 
     const shareToX = useCallback(() => {
         window.open(
@@ -105,14 +103,16 @@ export function ShareButtons({
 
     const copyToClipboard = useCallback(async () => {
         try {
-            await navigator.clipboard.writeText(linkSafeUrl);
+            // Provide decoded URL for human-readability
+            const readableUrl = decodeURIComponent(shareUrl);
+            await navigator.clipboard.writeText(readableUrl);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch (err) {
             console.error('Failed to copy:', err);
             // Fallback for older browsers
             const textArea = document.createElement('textarea');
-            textArea.value = linkSafeUrl;
+            textArea.value = decodeURIComponent(shareUrl);
             document.body.appendChild(textArea);
             textArea.select();
             document.execCommand('copy');
@@ -120,7 +120,7 @@ export function ShareButtons({
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         }
-    }, [linkSafeUrl]);
+    }, [shareUrl]);
 
     // Button component for reusability
     const ShareButton = ({

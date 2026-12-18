@@ -213,6 +213,40 @@ export async function getArticlePageData(section: string, slug: string): Promise
     };
 }
 
+/**
+ * Recover the full slug from a truncated article link.
+ *
+ * Raw Kannada links shared via WhatsApp/iMessage on iPhone are often cut
+ * short by iOS link detection (e.g. /local/ಹಿರಿಯ-ಪತ್ರ instead of the full
+ * slug). If the received slug is the start of exactly one article slug in
+ * the section, return that full slug so the page can redirect to it.
+ * Returns null when there is no single unambiguous match.
+ */
+export async function resolveTruncatedSlug(section: string, slug: string): Promise<string | null> {
+    const normalizedSection = section.trim().toLowerCase();
+    if (!getValidSections().includes(normalizedSection as Section)) return null;
+
+    let prefix: string;
+    try {
+        prefix = decodeURIComponent(slug);
+    } catch {
+        prefix = slug;
+    }
+    // Drop trailing separators/punctuation the link detector may have left behind
+    prefix = prefix.normalize('NFC').trim().replace(/[\s\-.,;:!?'"’”)\]]+$/u, '');
+
+    // Require a meaningful prefix to avoid guessing from one or two letters
+    if ([...prefix].length < 4) return null;
+
+    const { getArticleIndex } = await import('../contentLoader');
+    const index = await getArticleIndex();
+    const matches = index.filter(
+        (a) => a.category === normalizedSection && a.slug !== prefix && a.slug.normalize('NFC').startsWith(prefix)
+    );
+
+    return matches.length === 1 ? matches[0].slug : null;
+}
+
 // ============================================================================
 // RE-EXPORTS FOR CONVENIENCE
 // ============================================================================
