@@ -20,6 +20,7 @@ import { Article, Section } from './types';
  * Each section contains curated articles based on editorial rules
  */
 export interface HomepageSections {
+    local: Article[];
     crime: Article[];
     court: Article[];
     politics: Article[];
@@ -267,6 +268,7 @@ export async function getHomepageData(): Promise<HomepageData> {
     };
 
     const sections: HomepageSections = {
+        local: selectSectionWithDedup('local', 6), // UI uses 5
         crime: selectSectionWithDedup('crime', 6), // UI uses 5
         court: selectSectionWithDedup('court', 6), // UI uses 5
         politics: selectSectionWithDedup('politics', 5), // UI uses 4
