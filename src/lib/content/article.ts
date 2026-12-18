@@ -239,12 +239,16 @@ export async function resolveTruncatedSlug(section: string, slug: string): Promi
     if ([...prefix].length < 4) return null;
 
     const { getArticleIndex } = await import('../contentLoader');
-    const index = await getArticleIndex();
-    const matches = index.filter(
-        (a) => a.category === normalizedSection && a.slug !== prefix && a.slug.normalize('NFC').startsWith(prefix)
+    const { getLiveArticles } = await import('./live-articles');
+    const sectionSlugs = new Set<string>([
+        ...(await getArticleIndex()).filter((a) => a.category === normalizedSection).map((a) => a.slug),
+        ...(await getLiveArticles()).filter((a) => a.section === normalizedSection).map((a) => a.id),
+    ]);
+    const matches = [...sectionSlugs].filter(
+        (s) => s !== prefix && s.normalize('NFC').startsWith(prefix)
     );
 
-    return matches.length === 1 ? matches[0].slug : null;
+    return matches.length === 1 ? matches[0] : null;
 }
 
 // ============================================================================

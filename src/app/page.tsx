@@ -9,8 +9,10 @@ import { safeJsonLdStringify } from '@/lib/utils/json-ld';
 import { logger } from "@/lib/feedback";
 import { kn } from "@/lib/i18n";
 
-// On-demand ISR (revalidated via revalidatePath on publish/edit/delete)
-export const revalidate = false;
+// On-demand ISR (revalidated via revalidatePath on publish/edit/delete),
+// plus a 60s safety refresh so newly published articles always appear
+// even if the post-publish Vercel build fails.
+export const revalidate = 60;
 
 /**
  * Generate SEO metadata for homepage
