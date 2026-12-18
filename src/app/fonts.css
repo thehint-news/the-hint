@@ -1,0 +1,38 @@
+/*
+ * Self-hosted fonts (Fontsource npm packages, bundled at build time).
+ *
+ * Replaces next/font/google, which downloaded every font from Google
+ * during each Vercel build; a slow or failed download there failed the
+ * whole build. Same font families and weights as before, same
+ * per-script file splitting (unicode-range), font-display: swap.
+ *
+ * The classes below set the same CSS variables the layouts previously
+ * got from next/font, so globals.css and components are unchanged.
+ */
+
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/playfair-display';
+@import '@fontsource-variable/anek-kannada';
+@import '@fontsource-variable/noto-serif-kannada';
+@import '@fontsource-variable/noto-sans-kannada';
+@import '@fontsource/tiro-kannada/400.css';
+@import '@fontsource/tiro-kannada/400-italic.css';
+
+/* Latin fonts (both layouts, on <body>) */
+.font-vars-latin {
+  --font-serif: 'Playfair Display Variable', Georgia, serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+}
+
+/* Reader site Kannada fonts (root layout, on <html>) */
+.font-vars-site {
+  --font-kannada-sans: 'Anek Kannada Variable';
+  --font-kannada-serif: 'Tiro Kannada';
+  --font-kannada-serif-bold: 'Noto Serif Kannada Variable';
+}
+
+/* Editor console Kannada fonts (publish layout, on <html>) */
+.font-vars-publish {
+  --font-kannada-sans: 'Noto Sans Kannada Variable';
+  --font-kannada-serif: 'Noto Serif Kannada Variable';
+}
