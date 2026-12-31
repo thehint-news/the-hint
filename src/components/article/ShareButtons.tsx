@@ -15,6 +15,7 @@
 
 import { useState, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
+import { buildShareLinks } from '@/lib/utils/share-code';
 
 interface ShareButtonsProps {
     /** Article title to share */
@@ -69,42 +70,20 @@ export function ShareButtons({
     const pathname = usePathname();
     const [copied, setCopied] = useState(false);
 
-    // Build absolute URL - Strict production domain enforcement
-    // We use the primary domain directly to ensure all shared links are canonical
-    const shareUrl = customUrl || `https://www.thehintnews.in${pathname}`;
-    // Ensure we decode first to prevent double-encoding (e.g., %25E0%25...)
-    const decodedUrl = decodeURIComponent(shareUrl);
-    const encodedUrl = encodeURIComponent(decodedUrl);
-    const encodedTitle = encodeURIComponent(title);
+    // All four share links come from one tested builder (see share-code.ts):
+    // WhatsApp/Copy use the short-code Kannada link, X/Facebook the canonical URL.
+    const links = buildShareLinks(customUrl || pathname || '/', title);
+    const readableUrl = links.textUrl;
 
-    // Share handlers
-    const shareToWhatsApp = useCallback(() => {
-        // Decode URL for readability in sharing apps (WhatsApp supports Unicode in links)
-        const readableUrl = decodeURIComponent(shareUrl);
-        const text = `${title}\n\n${readableUrl}`;
-        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-    }, [title, shareUrl]);
-
-    const shareToX = useCallback(() => {
-        window.open(
-            `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
-            '_blank',
-            'noopener,noreferrer'
-        );
-    }, [encodedUrl, encodedTitle]);
-
-    const shareToFacebook = useCallback(() => {
-        window.open(
-            `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedTitle}`,
-            '_blank',
-            'noopener,noreferrer'
-        );
-    }, [encodedUrl, encodedTitle]);
+    const openShare = useCallback((href: string) => {
+        window.open(href, '_blank', 'noopener,noreferrer');
+    }, []);
+    const shareToWhatsApp = useCallback(() => openShare(links.whatsappHref), [openShare, links.whatsappHref]);
+    const shareToX = useCallback(() => openShare(links.xHref), [openShare, links.xHref]);
+    const shareToFacebook = useCallback(() => openShare(links.facebookHref), [openShare, links.facebookHref]);
 
     const copyToClipboard = useCallback(async () => {
         try {
-            // Provide decoded URL for human-readability
-            const readableUrl = decodeURIComponent(shareUrl);
             await navigator.clipboard.writeText(readableUrl);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
@@ -112,7 +91,7 @@ export function ShareButtons({
             console.error('Failed to copy:', err);
             // Fallback for older browsers
             const textArea = document.createElement('textarea');
-            textArea.value = decodeURIComponent(shareUrl);
+            textArea.value = readableUrl;
             document.body.appendChild(textArea);
             textArea.select();
             document.execCommand('copy');
@@ -120,7 +99,7 @@ export function ShareButtons({
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         }
-    }, [shareUrl]);
+    }, [readableUrl]);
 
     // Button component for reusability
     const ShareButton = ({
