@@ -32,3 +32,55 @@ export function getShareUrl(origin: string, section: string, slug: string): stri
 }
 
 export const SHARE_CODE_PATTERN = /^[0-9a-z]{7}$/;
+
+export const SITE_ORIGIN = 'https://www.thehintnews.in';
+const ARTICLE_SECTIONS = ['politics', 'world-affairs', 'crime', 'court', 'opinion', 'local'];
+
+function safeDecode(value: string): string {
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        return value;
+    }
+}
+
+export interface ShareLinks {
+    /** Canonical article URL, percent-encoded (safe everywhere, used for X/Facebook) */
+    canonicalUrl: string;
+    /** Readable link for pasted text: short code + Kannada slug (WhatsApp, Copy link) */
+    textUrl: string;
+    whatsappHref: string;
+    xHref: string;
+    facebookHref: string;
+}
+
+/**
+ * Build all share links for a page from its path or full URL.
+ *
+ * - WhatsApp / Copy link: the link travels as plain text, which iPhone apps
+ *   may cut at the first Kannada letter, so use /s/<code>/<Kannada slug>.
+ * - X: wraps links in t.co, always tappable -> canonical encoded URL.
+ * - Facebook: shows a link card and counts shares per canonical URL ->
+ *   canonical encoded URL.
+ * Non-article pages use their own (encoded) URL everywhere.
+ */
+export function buildShareLinks(pathOrUrl: string, title: string): ShareLinks {
+    const path = pathOrUrl.replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0];
+    const segments = path.split('/').filter(Boolean).map((s) => safeDecode(s).normalize('NFC'));
+
+    const isArticle = segments.length === 2 && ARTICLE_SECTIONS.includes(segments[0].toLowerCase());
+    const encodedPath = '/' + segments.map((s) => encodeURIComponent(s)).join('/');
+    const canonicalUrl = SITE_ORIGIN + (segments.length ? encodedPath : '/');
+
+    const textUrl = isArticle
+        ? getShareUrl(SITE_ORIGIN, segments[0].toLowerCase(), segments[1])
+        : safeDecode(canonicalUrl);
+
+    return {
+        canonicalUrl,
+        textUrl,
+        whatsappHref: `https://wa.me/?text=${encodeURIComponent(`${title}\n\n${textUrl}`)}`,
+        xHref: `https://twitter.com/intent/tweet?url=${encodeURIComponent(canonicalUrl)}&text=${encodeURIComponent(title)}`,
+        facebookHref: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(canonicalUrl)}`,
+    };
+}
