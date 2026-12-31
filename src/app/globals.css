@@ -1365,9 +1365,12 @@ a:focus:not(:focus-visible) {
 
 /* Carousel container - Editorial luxury styling */
 .lead-carousel {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  /* Pinned to the container's edges instead of height: 100%. The container
+     uses aspect-ratio + min-height; Safari (iPhone) resolves a child's
+     height: 100% against the aspect-ratio height and ignores min-height,
+     leaving the image short with a grey band below. */
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   border-radius: 2px;
   background: #0a0a0a;
