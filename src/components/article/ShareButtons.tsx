@@ -15,6 +15,7 @@
 
 import { useState, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
+import { getShareUrl } from '@/lib/utils/share-code';
 
 interface ShareButtonsProps {
     /** Article title to share */
@@ -77,13 +78,19 @@ export function ShareButtons({
     const encodedUrl = encodeURIComponent(decodedUrl);
     const encodedTitle = encodeURIComponent(title);
 
+    // Readable link for WhatsApp / copy: keeps the Kannada text but starts with
+    // a short code, so it still opens when iPhone cuts it at the first Kannada
+    // letter. Falls back to the plain URL for non-article pages.
+    const [, section, slug] = decodedUrl.replace(/^https?:\/\/[^/]+/, '').split('/');
+    const readableUrl = !customUrl && section && slug
+        ? getShareUrl('https://www.thehintnews.in', section, slug)
+        : decodedUrl;
+
     // Share handlers
     const shareToWhatsApp = useCallback(() => {
-        // Decode URL for readability in sharing apps (WhatsApp supports Unicode in links)
-        const readableUrl = decodeURIComponent(shareUrl);
         const text = `${title}\n\n${readableUrl}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-    }, [title, shareUrl]);
+    }, [title, readableUrl]);
 
     const shareToX = useCallback(() => {
         window.open(
@@ -103,8 +110,6 @@ export function ShareButtons({
 
     const copyToClipboard = useCallback(async () => {
         try {
-            // Provide decoded URL for human-readability
-            const readableUrl = decodeURIComponent(shareUrl);
             await navigator.clipboard.writeText(readableUrl);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
@@ -112,7 +117,7 @@ export function ShareButtons({
             console.error('Failed to copy:', err);
             // Fallback for older browsers
             const textArea = document.createElement('textarea');
-            textArea.value = decodeURIComponent(shareUrl);
+            textArea.value = readableUrl;
             document.body.appendChild(textArea);
             textArea.select();
             document.execCommand('copy');
@@ -120,7 +125,7 @@ export function ShareButtons({
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         }
-    }, [shareUrl]);
+    }, [readableUrl]);
 
     // Button component for reusability
     const ShareButton = ({
